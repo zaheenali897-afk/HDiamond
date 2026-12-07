@@ -1,0 +1,97 @@
+{% extends 'dashboard/base.html' %}
+{% load humanize %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Products</h1><p>{{ total }} product{{ total|pluralize }} in your catalogue.</p></div>
+    <a href="{% url 'dashboard:product_add' %}" class="btn btn-gold"><i class="fa-solid fa-plus"></i> Add product</a>
+</div>
+<div class="card">
+    <form class="filters" method="get">
+        <input class="input grow" type="search" name="q" value="{{ filters.q|default:'' }}" placeholder="Search name, SKU or description">
+        <select class="input" name="category">
+            <option value="">All categories</option>
+            {% for c in categories %}<option value="{{ c.pk }}" {% if filters.category == c.pk|stringformat:'s' %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+        <select class="input" name="status">
+            <option value="">Any status</option>
+            <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Active</option>
+            <option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>Hidden / drafts</option>
+        </select>
+        <select class="input" name="type">
+            <option value="">Any type</option>
+            <option value="simple" {% if filters.type == 'simple' %}selected{% endif %}>Simple</option>
+            <option value="variable" {% if filters.type == 'variable' %}selected{% endif %}>Variable</option>
+        </select>
+        <select class="input" name="flag">
+            <option value="">Any label</option>
+            <option value="is_featured" {% if filters.flag == 'is_featured' %}selected{% endif %}>Featured</option>
+            <option value="is_new_arrival" {% if filters.flag == 'is_new_arrival' %}selected{% endif %}>New arrival</option>
+            <option value="is_best_seller" {% if filters.flag == 'is_best_seller' %}selected{% endif %}>Best seller</option>
+        </select>
+        <select class="input" name="stock">
+            <option value="">Any stock</option>
+            <option value="in" {% if filters.stock == 'in' %}selected{% endif %}>In stock</option>
+            <option value="low" {% if filters.stock == 'low' %}selected{% endif %}>Low stock (1–3)</option>
+            <option value="out" {% if filters.stock == 'out' %}selected{% endif %}>Out of stock</option>
+        </select>
+        <select class="input" name="sort">
+            <option value="newest">Newest first</option>
+            <option value="oldest" {% if filters.sort == 'oldest' %}selected{% endif %}>Oldest first</option>
+            <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Name A–Z</option>
+            <option value="price_low" {% if filters.sort == 'price_low' %}selected{% endif %}>Price: low to high</option>
+            <option value="price_high" {% if filters.sort == 'price_high' %}selected{% endif %}>Price: high to low</option>
+            <option value="stock_low" {% if filters.sort == 'stock_low' %}selected{% endif %}>Stock: lowest first</option>
+        </select>
+        <button class="btn" type="submit"><i class="fa-solid fa-filter"></i> Filter</button>
+        {% if querystring %}<a class="btn btn-outline" href="{% url 'dashboard:product_list' %}">Clear</a>{% endif %}
+    </form>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr>
+                <th>Product</th><th class="hide-sm">SKU</th><th class="hide-sm">Category</th><th>Price</th>
+                <th>Stock</th><th>Status</th><th class="hide-sm">Featured</th><th></th>
+            </tr></thead>
+            <tbody>
+            {% for p in products %}
+            <tr>
+                <td><div class="cell-product">
+                    {% if p.display_image %}<img class="thumb" src="{{ p.display_image.url }}" alt="">{% else %}<span class="thumb"><i class="fa-regular fa-image"></i></span>{% endif %}
+                    <div><a href="{% url 'dashboard:product_edit' p.pk %}"><strong>{{ p.name }}</strong></a>
+                        <small>{% for c in p.metal_colours.all %}<span class="swatch" title="{{ c.name }}" style="background:{{ c.hex_code|default:'#eee' }}"></span> {% endfor %}
+                        {% if p.is_new_arrival %}<span class="badge gold">New</span>{% endif %}{% if p.is_best_seller %}<span class="badge gold">Best seller</span>{% endif %}</small></div>
+                </div></td>
+                <td class="hide-sm">{{ p.sku }}</td>
+                <td class="hide-sm">{{ p.category.name }}</td>
+                <td>{% if p.is_on_sale %}<s class="muted">£{{ p.regular_price|intcomma }}</s><br>{% endif %}£{{ p.current_price|floatformat:2|intcomma }}</td>
+                <td><span class="badge {% if p.stock_quantity == 0 %}red{% elif p.stock_quantity <= 3 %}amber{% else %}green{% endif %}">{{ p.stock_quantity }}</span></td>
+                <td>
+                    <form method="post" action="{% url 'dashboard:product_toggle' p.pk 'is_active' %}">{% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button class="badge toggle-pill {% if p.is_active %}green{% endif %}" title="Click to {% if p.is_active %}hide{% else %}show{% endif %}">{% if p.is_active %}Active{% else %}Hidden{% endif %}</button>
+                    </form>
+                </td>
+                <td class="hide-sm">
+                    <form method="post" action="{% url 'dashboard:product_toggle' p.pk 'is_featured' %}">{% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button class="icon-btn" title="Toggle featured" style="color:{% if p.is_featured %}var(--gold){% else %}#c7cbd1{% endif %}"><i class="fa-solid fa-star"></i></button>
+                    </form>
+                </td>
+                <td><div class="actions">
+                    <a class="icon-btn" href="{{ p.get_absolute_url }}" target="_blank" rel="noopener" title="View on website"><i class="fa-regular fa-eye"></i></a>
+                    <a class="icon-btn" href="{% url 'dashboard:product_edit' p.pk %}" title="Edit"><i class="fa-regular fa-pen-to-square"></i></a>
+                    <form method="post" action="{% url 'dashboard:product_duplicate' p.pk %}">{% csrf_token %}
+                        <button class="icon-btn" title="Duplicate (creates a hidden copy)"><i class="fa-regular fa-copy"></i></button>
+                    </form>
+                    <a class="icon-btn danger" href="{% url 'dashboard:product_delete' p.pk %}" title="Delete"><i class="fa-regular fa-trash-can"></i></a>
+                </div></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="empty"><i class="fa-regular fa-gem"></i>No products match these filters.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'dashboard/_pagination.html' %}
+</div>
+{% endblock %}

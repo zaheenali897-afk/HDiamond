@@ -1,0 +1,73 @@
+{# "Product data" box, like WooCommerce: Simple or Variable; for Variable, Attributes + Variations tabs. #}
+<div class="card form-section" id="product-data">
+    <div class="card-head pd-head"><h2>Product data</h2><div class="pd-type">{{ form.product_type }}</div></div>
+    <div class="card-body">
+        <p class="help">{{ form.product_type.help_text }}</p>
+        {{ form.product_type.errors }}
+        <div class="variable-only">
+            <div class="pd-tabs" role="tablist">
+                <button type="button" class="pd-tab is-active" data-tab="attributes"><i class="fa-solid fa-tags"></i> Attributes</button>
+                <button type="button" class="pd-tab" data-tab="variations"><i class="fa-solid fa-code-branch"></i> Variations (<span data-var-count>0</span>)</button>
+            </div>
+
+            <div class="pd-panel" data-panel="attributes">
+                {{ form.variation_values.errors }}
+                <p class="help">1. Tick the values this product comes in. 2. Keep “Used for variations” on for options with their own price, stock or photos (e.g. Metal Colour, Ring Size); switch it off for information only (e.g. Gold Purity — shown on the product page). 3. Open <strong>Variations</strong> and click <strong>Generate variations</strong>.</p>
+                {% for g in attribute_groups %}
+                <div class="attr-box" data-attribute-box="{{ g.attribute.pk }}">
+                    <div class="attr-head"><strong>{{ g.attribute.name }}</strong>
+                        <label class="check attr-for-var"><input type="checkbox" name="variation_attr" value="{{ g.attribute.pk }}" data-for-variations{% if g.for_variations %} checked{% endif %}> Used for variations</label>
+                        <span><button type="button" class="link-btn" data-select="all">Select all</button> · <button type="button" class="link-btn" data-select="none">Select none</button></span></div>
+                    <div class="checks attr-values">{% for v in g.values %}<label><input type="checkbox" name="variation_values" value="{{ v.pk }}" data-attribute="{{ g.attribute.pk }}" data-label="{{ v.value }}"{% if v.pk in g.selected %} checked{% endif %}> {{ v.value }}</label>{% empty %}<span class="muted">No values yet — add some below.</span>{% endfor %}</div>
+                    <input class="input attr-new" type="text" name="new_values_{{ g.attribute.pk }}" placeholder="Add new {{ g.attribute.name|lower }} values, separated by | (added when you save)">
+                </div>
+                {% endfor %}
+                <p class="help">Manage all attributes and their values under <a href="{% url 'dashboard:attribute_list' %}">Attributes</a>.</p>
+                <details class="attr-box">
+                    <summary><strong>+ Add a custom attribute</strong> (e.g. Diamond Shape, Carat)</summary>
+                    <div class="fields" style="margin-top:10px">
+                        <div class="field"><label for="custom_attr_name">Name</label><input class="input" id="custom_attr_name" name="custom_attr_name" placeholder="e.g. Carat"></div>
+                        <div class="field"><label for="custom_attr_values">Values</label><input class="input" id="custom_attr_values" name="custom_attr_values" placeholder="e.g. 0.5 ct | 1 ct | 1.5 ct"></div>
+                    </div>
+                    <p class="help">Saved when you save the product; then tick its values and generate variations.</p>
+                </details>
+            </div>
+
+            <div class="pd-panel" data-panel="variations" hidden>
+                <div class="var-toolbar">
+                    <input type="hidden" name="generate_price" id="generatePrice">
+                    <button type="submit" name="generate_variations" value="1" class="btn btn-gold btn-sm" data-generate
+                            title="Saves the product and creates every missing combination"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate variations</button>
+                    <button type="button" class="btn btn-outline btn-sm" data-add-row><i class="fa-solid fa-plus"></i> Add manually</button>
+                    <span class="var-bulk">
+                        <select class="input" data-bulk aria-label="Bulk actions">
+                            <option value="">Bulk actions…</option>
+                            <option value="regular">Set regular prices</option>
+                            <option value="increase">Increase regular prices by %</option>
+                            <option value="decrease">Decrease regular prices by %</option>
+                            <option value="sale">Set sale prices</option>
+                            <option value="clear_sale">Remove sale prices</option>
+                            <option value="stock">Set stock</option>
+                            <option value="made_to_order">Set all to “Made to order”</option>
+                            <option value="from_stock">Set all to “Sell from stock”</option>
+                            <option value="enable">Enable all</option>
+                            <option value="disable">Disable all</option>
+                            <option value="delete_selected">Remove selected variations</option>
+                            <option value="delete">Remove all variations</option>
+                        </select>
+                        <button type="button" class="btn btn-outline btn-sm" data-bulk-go>Apply</button>
+                    </span>
+                    <label class="check"><input type="checkbox" data-select-all-rows> Select all</label>
+                    <button type="button" class="link-btn" data-expand-all>Expand / collapse all</button>
+                </div>
+                {% if variation_formset.non_form_errors %}<ul class="errorlist">{{ variation_formset.non_form_errors }}</ul>{% endif %}
+                <div id="variationRows">
+                    {% for vf in variation_formset %}{% include 'dashboard/products/_variation_row.html' with vf=vf %}{% endfor %}
+                </div>
+                <p class="var-empty muted" data-empty>No variations yet. Tick values under <strong>Attributes</strong>, then click <strong>Generate variations</strong>.</p>
+                <p class="help">“Generate variations” saves immediately. Other changes are saved when you click <strong>Save product</strong>. Bulk actions apply to the selected rows, or to all rows when none are selected.</p>
+                <template id="variationTemplate">{% include 'dashboard/products/_variation_row.html' with vf=variation_formset.empty_form %}</template>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,11 @@
+{% comment %}Extras on a homepage product card (sale badge, wishlist heart, quick add). They float over the photo,
+so the original card layout is unchanged. Clicks here don't open the product page.{% endcomment %}
+<div class="card-extras">
+    {% if p.is_on_sale %}<span class="card-badge">Sale</span>{% endif %}
+    {% if card.quick_add %}
+    <form method="post" action="{% url 'cart:add' p.pk %}" class="card-quick">{% csrf_token %}
+        <input type="hidden" name="quantity" value="1">{% if card.quick_colour %}<input type="hidden" name="colour" value="{{ card.quick_colour }}">{% endif %}
+        <button type="submit">Quick add</button>
+    </form>
+    {% endif %}
+</div>

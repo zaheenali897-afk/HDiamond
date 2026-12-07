@@ -1,0 +1,38 @@
+/*
+ * responsive.css — extra rules for TABLETS and PHONES only.
+ * Every rule is inside a max-width media query, so the desktop design is unchanged.
+ * (Most mobile rules live in site-extra.css; this file holds the later fixes found by testing.)
+ */
+@media (max-width: 1000px) {
+    .shapeh1 { padding-left: 20px; padding-right: 20px; }
+    .shapeh1 h1 { text-align: center; }
+    .hero-content-box { display: flex; flex-wrap: wrap; gap: 12px; }
+    .hero-content button, .hero-content a.cta, .hero-content .button2 { width: auto; min-width: 200px; white-space: nowrap; }
+    .review-photo img { max-width: 100%; }
+}
+@media (max-width: 560px) {
+    .hero-content-box > * { flex: 1 1 100%; }
+    .hero-content button, .hero-content a.cta, .hero-content .button2 { width: 100%; }
+}
+/* The homepage uses your original <button> elements again: phone-size fixes for them (desktop unchanged). */
+@media (max-width: 1000px) {
+    .banner button { margin: 0 auto; }
+    .small-image2 { width: 100%; gap: 4px; }
+    .small-image2 img { width: calc(25% - 4px); height: auto; aspect-ratio: 1; }
+    .accordion-content button, .content00 button, .A-content button { max-width: 100%; }
+}
+
+/* Mobile menu: the nav links collapse behind a three-line (hamburger) button. Desktop is unchanged (button hidden). */
+.menu-toggle { display: none; }
+@media (max-width: 1000px) {
+    .menu-toggle { display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 42px; height: 42px; padding: 10px; background: none; border: 0; cursor: pointer; }
+    .menu-toggle span { display: block; height: 2px; width: 100%; padding: 0; margin: 0; flex: none; background: #000; transition: transform .25s, opacity .25s; }
+    .menu-toggle.active span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .menu-toggle.active span:nth-child(2) { opacity: 0; }
+    .menu-toggle.active span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    .nav-menu-box { display: none; width: 100%; padding: 0; margin: 8px 0 0; }
+    .nav-menu-box.open { display: block; }
+    .nav-menu { width: 100%; }
+    .nav-menu ul { flex-direction: column; align-items: stretch; padding: 0; margin: 0; }
+    .nav-menu li a { display: block; padding: 14px 20px; border-bottom: 1px solid #e5e7eb; }
+}

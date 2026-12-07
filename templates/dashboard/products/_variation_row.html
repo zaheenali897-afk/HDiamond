@@ -1,0 +1,45 @@
+{# One variation (WooCommerce style). Used for saved rows and, inside <template>, for new rows. #}
+<div class="var-row{% if vf.errors %} has-errors is-open{% endif %}" data-var-row>
+    <div class="var-head">
+        <input type="checkbox" class="var-select" data-row-select aria-label="Select this variation">
+        <span class="var-num">#<b data-num></b></span>
+        <span class="var-attrs">{% for bf in vf.attribute_fields %}<span class="var-attr-wrap" data-attribute="{{ bf.field.attribute_id }}">{{ bf }}</span>{% endfor %}</span>
+        <span class="var-summary" data-summary></span>
+        <button type="button" class="btn btn-outline btn-sm" data-toggle-row><i class="fa-solid fa-pen"></i> Edit</button>
+        <label class="var-remove" title="Remove this variation when you save">{{ vf.DELETE }} Remove</label>
+    </div>
+    <div class="var-body">
+        {{ vf.id }}{{ vf.sort_order }}
+        {% if vf.non_field_errors %}<ul class="errorlist">{{ vf.non_field_errors }}</ul>{% endif %}
+        {% for bf in vf.attribute_fields %}{% if bf.errors %}<ul class="errorlist"><li>{{ bf.label }}: {{ bf.errors.0 }}</li></ul>{% endif %}{% endfor %}
+        <div class="fields var-fields">
+            {% include 'dashboard/_field.html' with field=vf.name full=True %}
+            {% include 'dashboard/_field.html' with field=vf.sku %}
+            {% include 'dashboard/_field.html' with field=vf.availability %}
+            {% include 'dashboard/_field.html' with field=vf.regular_price %}
+            {% include 'dashboard/_field.html' with field=vf.sale_price %}
+            {% include 'dashboard/_field.html' with field=vf.sale_start %}
+            {% include 'dashboard/_field.html' with field=vf.sale_end %}
+            {% include 'dashboard/_field.html' with field=vf.stock_quantity %}
+            {% include 'dashboard/_field.html' with field=vf.weight %}
+            {% include 'dashboard/_field.html' with field=vf.dimensions %}
+            <div class="field var-image">
+                <label for="{{ vf.image.id_for_label }}">Variation image</label>
+                {% if vf.instance.image %}<img class="thumb" src="{{ vf.instance.image.url }}" alt="">{% endif %}
+                {{ vf.image }}
+                {{ vf.image.errors }}
+            </div>
+            <div class="field var-gallery">
+                <label for="{{ vf.gallery_upload.id_for_label }}">Variation gallery</label>
+                {% if vf.instance.pk %}<div class="var-gallery-list">{% for g in vf.instance.gallery_images.all %}
+                    <label class="var-gallery-item" title="Tick to delete when you save"><img src="{{ g.image.url }}" alt=""><span><input type="checkbox" name="delete_variation_image" value="{{ g.pk }}"> Delete</span></label>
+                {% endfor %}</div>{% endif %}
+                {{ vf.gallery_upload }}
+                <div class="help">{{ vf.gallery_upload.help_text }}</div>
+                {{ vf.gallery_upload.errors }}
+            </div>
+            {% include 'dashboard/_field.html' with field=vf.description full=True %}
+            {% include 'dashboard/_field.html' with field=vf.is_active %}
+        </div>
+    </div>
+</div>

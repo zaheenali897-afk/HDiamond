@@ -1,0 +1,300 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+{% block title %}{% if is_edit %}Edit {{ product.name }}{% else %}Add product{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="breadcrumb"><a href="{% url 'dashboard:product_list' %}">Products</a> / {% if is_edit %}Edit{% else %}Add{% endif %}</div>
+        <h1>{% if is_edit %}{{ product.name }}{% else %}Add a new product{% endif %}</h1>
+    </div>
+    {% if is_edit %}<div class="actions">
+        <a class="btn btn-outline" href="{{ product.get_absolute_url }}" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> View on website</a>
+        <button class="btn btn-outline" type="submit" form="duplicateForm"><i class="fa-regular fa-copy"></i> Duplicate</button>
+    </div>{% endif %}
+</div>
+
+<form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {{ formset.management_form }}
+    {{ variation_formset.management_form }}
+    {% if form.non_field_errors %}<ul class="messages"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
+
+    <div class="form-grid">
+        <div>
+            <div class="card form-section">
+                <div class="card-head"><h2>Basic information</h2></div>
+                <div class="card-body fields">
+                    {% include 'dashboard/_field.html' with field=form.name full=True %}
+                    {% include 'dashboard/_field.html' with field=form.sku %}
+                    {% include 'dashboard/_field.html' with field=form.slug %}
+                    {% include 'dashboard/_field.html' with field=form.category %}
+                    {% include 'dashboard/_field.html' with field=form.brand %}
+                    {% include 'dashboard/_field.html' with field=form.tags_text full=True %}
+                    {% include 'dashboard/_field.html' with field=form.short_description full=True %}
+                    {% include 'dashboard/_field.html' with field=form.description full=True %}
+                </div>
+            </div>
+
+            <div class="card form-section">
+                <div class="card-head"><h2>Product page information</h2></div>
+                <div class="card-body fields">
+                    {% include 'dashboard/_field.html' with field=form.details full=True %}
+                    {% include 'dashboard/_field.html' with field=form.shipping_info %}
+                    {% include 'dashboard/_field.html' with field=form.returns_info %}
+                </div>
+            </div>
+
+{% include 'dashboard/products/_product_data.html' %}
+
+            <div class="card form-section simple-only">
+                <div class="card-head"><h2>Price</h2></div>
+                <div class="card-body fields">
+                    {% include 'dashboard/_field.html' with field=form.regular_price %}
+                    {% include 'dashboard/_field.html' with field=form.sale_price %}
+                    {% include 'dashboard/_field.html' with field=form.price_prefix %}
+                    {% include 'dashboard/_field.html' with field=form.sale_start %}
+                    {% include 'dashboard/_field.html' with field=form.sale_end %}
+                </div>
+            </div>
+
+            <div class="card form-section">
+                <div class="card-head"><h2>Metal, stone &amp; sizes</h2></div>
+                <div class="card-body fields">
+                    {% include 'dashboard/_field.html' with field=form.metal_type %}
+                    {% include 'dashboard/_field.html' with field=form.material %}
+                    <div class="field full">
+                        <label>{{ form.metal_colours.label }}</label>
+                        <div class="checks">{% for cb in form.metal_colours %}<label>{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>
+                        {{ form.metal_colours.errors }}
+                        <div class="help">Add more colours under <a href="{% url 'dashboard:resource_list' 'colours' %}">Metal colours</a>.</div>
+                    </div>
+                    {% include 'dashboard/_field.html' with field=form.default_colour %}
+                    {% include 'dashboard/_field.html' with field=form.diamond_shape %}
+                    <div class="field full">
+                        <label>{{ form.ring_sizes.label }}
+                            <button type="button" class="btn btn-outline btn-sm" data-check="all" style="margin-left:8px">Select all</button>
+                            <button type="button" class="btn btn-outline btn-sm" data-check="none">Clear</button></label>
+                        <div class="checks sizes" id="ringSizes">{% for cb in form.ring_sizes %}<label>{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>
+                        {{ form.ring_sizes.errors }}
+                    </div>
+                    {% include 'dashboard/_field.html' with field=form.delivery_time %}
+                    {% include 'dashboard/_field.html' with field=form.weight %}
+                    {% include 'dashboard/_field.html' with field=form.dimensions %}
+                    <div class="field full">
+                        <label>{{ form.stone_options.label }}</label>
+                        <div class="checks">{% for cb in form.stone_options %}<label>{{ cb.tag }} {{ cb.choice_label }}</label>{% empty %}<span class="muted">No stones yet.</span>{% endfor %}</div>
+                        {{ form.stone_options.errors }}
+                        <div class="help">{{ form.stone_options.help_text }} Add stones under <a href="{% url 'dashboard:resource_list' 'stones' %}">Stone options</a>.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card form-section">
+                <div class="card-head"><h2>Images</h2></div>
+                <div class="card-body">
+                    <div class="fields" style="margin-bottom:20px">
+                        <div class="field full">
+                            <label for="{{ form.main_image.id_for_label }}">Main image (used on product cards)</label>
+                            {{ form.main_image }}
+                            <div class="help">Optional. Used on product cards unless a gallery picture is ticked “Featured”. If both are empty, the first gallery picture is used.</div>
+                            {{ form.main_image.errors }}
+                        </div>
+                    </div>
+
+                    <h3 style="font-size:18px;margin-bottom:10px">Gallery</h3>
+                    {% if formset.non_form_errors %}<ul class="errorlist">{{ formset.non_form_errors }}</ul>{% endif %}
+                    {% if formset.forms %}
+                    <p class="help muted" style="margin:-4px 0 12px">Drag the pictures (or use the arrows) to change their order. Tick <strong>Featured</strong> on the picture that should appear first on product cards and on the product page. Changes are saved when you click Save.</p>
+                    <div class="gallery-grid" style="margin-bottom:18px" id="galleryGrid">
+                        {% for f in formset %}
+                        <div class="gallery-item{% if f.instance.is_featured %} is-featured{% endif %}" draggable="true" data-gallery-item>
+                            {{ f.id }}
+                            <div class="gi-image">
+                                <img src="{{ f.instance.image.url }}" alt="{{ f.instance.alt_text }}">
+                                <span class="gi-badge" data-featured-badge>Featured</span>
+                                <span class="gi-handle" title="Drag to reorder" aria-hidden="true"><i class="fa-solid fa-grip-vertical"></i></span>
+                            </div>
+                            <div class="gi-body">
+                                <label class="check gi-featured">{{ f.is_featured }} Featured image</label>
+                                <label>Colour {{ f.metal_colour }}</label>
+                                <label>Alt text {{ f.alt_text }}</label>
+                                <div class="gi-order">
+                                    <button type="button" class="btn btn-outline btn-sm" data-move="-1" aria-label="Move earlier"><i class="fa-solid fa-arrow-left"></i></button>
+                                    <span class="muted" data-position></span>
+                                    <button type="button" class="btn btn-outline btn-sm" data-move="1" aria-label="Move later"><i class="fa-solid fa-arrow-right"></i></button>
+                                    <span class="gi-sort-input">{{ f.sort_order }}</span>
+                                </div>
+                                <label class="check" style="color:var(--danger)">{{ f.DELETE }} Remove image</label>
+                                {{ f.errors }}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}<p class="muted" style="margin-bottom:14px">No gallery images yet.</p>{% endif %}
+
+                    <div class="upload-box">
+                        <div class="fields">
+                            <div class="field">
+                                <label for="{{ form.gallery_upload.id_for_label }}">{{ form.gallery_upload.label }}</label>
+                                {{ form.gallery_upload }}
+                                <div class="help">{{ form.gallery_upload.help_text }}</div>
+                                {{ form.gallery_upload.errors }}
+                            </div>
+                            {% include 'dashboard/_field.html' with field=form.gallery_colour %}
+                        </div>
+                        <div class="upload-preview" id="uploadPreview"></div>
+                        <p class="help muted" style="margin-top:8px">Tip: upload the yellow-gold photos with “18K Yellow Gold” selected, save, then repeat for rose and white gold. Shoppers will see each set when they click that colour.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="card form-section">
+                <div class="card-head"><h2>Visibility</h2></div>
+                <div class="card-body check-list">
+                    {% include 'dashboard/_field.html' with field=form.is_active %}
+                    {% include 'dashboard/_field.html' with field=form.is_featured %}
+                    {% include 'dashboard/_field.html' with field=form.is_new_arrival %}
+                    {% include 'dashboard/_field.html' with field=form.is_best_seller %}
+                </div>
+            </div>
+            <div class="card form-section">
+                <div class="card-head"><h2>Stock</h2></div>
+                <div class="card-body">
+                    <div class="variable-only">
+                        {% if product.is_variable %}<p><strong>{{ product.stock_quantity }}</strong> in stock across all variations.</p>{% endif %}
+                        <p class="help muted" style="margin-top:6px">For variable products, stock is set on each variation (Product data › Variations).</p>
+                    </div>
+                    <div class="simple-only">
+                    {% include 'dashboard/_field.html' with field=form.stock_quantity %}
+                    {% include 'dashboard/_field.html' with field=form.made_to_order %}
+                    <p class="help muted" style="margin-top:6px">0 = shown as “Made to order”.</p>
+                    </div>
+                </div>
+            </div>
+            {% if is_edit %}
+            <div class="card form-section"><div class="card-body muted" style="font-size:12px">
+                Created {{ product.created_at|date:"j M Y, H:i" }}<br>Last updated {{ product.updated_at|date:"j M Y, H:i" }}
+            </div></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="form-actions">
+            {% if is_edit %}<a href="{% url 'dashboard:product_delete' product.pk %}" class="btn btn-outline" style="margin-right:auto;color:var(--danger)"><i class="fa-regular fa-trash-can"></i> Delete</a>{% endif %}
+            <a href="{% url 'dashboard:product_list' %}" class="btn btn-outline">Cancel</a>
+            <button type="submit" name="save_draft" class="btn btn-outline" title="Saves without showing it on the website">Save as draft</button>
+            <button type="submit" name="save_continue" class="btn btn-outline">Save &amp; keep editing</button>
+            <button type="submit" class="btn btn-gold"><i class="fa-solid fa-check"></i> Save product</button>
+        </div>
+    </div>
+</form>
+{% if is_edit %}<form id="duplicateForm" method="post" action="{% url 'dashboard:product_duplicate' product.pk %}">{% csrf_token %}</form>{% endif %}
+{% endblock %}
+{% block scripts %}
+{{ attribute_data|json_script:"attribute-data" }}
+<script src="{% static 'js/dashboard-variations.js' %}"></script>
+<script>
+(function () {
+    // Ring sizes: select all / clear
+    document.querySelectorAll('[data-check]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var on = btn.dataset.check === 'all';
+            document.querySelectorAll('#ringSizes input[type=checkbox]').forEach(function (cb) { cb.checked = on; });
+        });
+    });
+    // Gallery photos: every choice is ADDED to the list (choosing again no longer replaces the first photos).
+    // Each photo has a preview and a remove button; up to 10 per save.
+    var input = document.getElementById('{{ form.gallery_upload.id_for_label }}');
+    var preview = document.getElementById('uploadPreview');
+    var MAX = 10, chosen = [];
+    function render() {
+        preview.innerHTML = '';
+        chosen.forEach(function (file, i) {
+            var box = document.createElement('div');
+            box.className = 'upload-thumb';
+            var img = document.createElement('img');
+            img.src = URL.createObjectURL(file); img.alt = file.name;
+            var btn = document.createElement('button');
+            btn.type = 'button'; btn.className = 'upload-remove'; btn.setAttribute('aria-label', 'Remove ' + file.name);
+            btn.textContent = '×';
+            btn.addEventListener('click', function () { chosen.splice(i, 1); sync(); });
+            box.appendChild(img); box.appendChild(btn); preview.appendChild(box);
+        });
+        var note = document.createElement('p');
+        note.className = 'help upload-count';
+        note.textContent = chosen.length ? chosen.length + ' of ' + MAX + ' photos ready — they are uploaded when you save.' : '';
+        preview.appendChild(note);
+    }
+    function sync() {
+        try {
+            var dt = new DataTransfer();
+            chosen.forEach(function (f) { dt.items.add(f); });
+            input.files = dt.files;
+        } catch (e) { /* very old browsers: only the last choice is kept */ }
+        render();
+    }
+    if (input && preview) input.addEventListener('change', function () {
+        var added = Array.prototype.filter.call(input.files, function (f) { return f.type.indexOf('image/') === 0; });
+        added.forEach(function (f) {
+            var dup = chosen.some(function (c) { return c.name === f.name && c.size === f.size; });
+            if (!dup && chosen.length < MAX) chosen.push(f);
+        });
+        sync();
+    });
+    // Fade images that are ticked for removal
+    document.querySelectorAll('.gallery-item input[name$="-DELETE"]').forEach(function (cb) {
+        cb.addEventListener('change', function () { cb.closest('.gallery-item').classList.toggle('marked', cb.checked); });
+    });
+})();
+
+// Gallery: one "Featured" picture, and ordering by drag & drop or arrow buttons.
+(function () {
+    var grid = document.getElementById('galleryGrid');
+    if (!grid) return;
+    function items() { return Array.prototype.slice.call(grid.querySelectorAll('[data-gallery-item]')); }
+    function renumber() {
+        items().forEach(function (item, i) {
+            var input = item.querySelector('.gi-sort-input input');
+            if (input) input.value = (i + 1) * 10;
+            var pos = item.querySelector('[data-position]');
+            if (pos) pos.textContent = 'Position ' + (i + 1);
+        });
+    }
+    grid.addEventListener('change', function (e) {
+        if (!e.target.matches('.gi-featured input')) return;
+        items().forEach(function (item) {
+            var box = item.querySelector('.gi-featured input');
+            if (box !== e.target && e.target.checked) box.checked = false;
+            item.classList.toggle('is-featured', box.checked);
+        });
+    });
+    grid.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-move]');
+        if (!btn) return;
+        var item = btn.closest('[data-gallery-item]');
+        if (btn.getAttribute('data-move') === '-1' && item.previousElementSibling) grid.insertBefore(item, item.previousElementSibling);
+        if (btn.getAttribute('data-move') === '1' && item.nextElementSibling) grid.insertBefore(item.nextElementSibling, item);
+        renumber();
+    });
+    var dragged = null;
+    grid.addEventListener('dragstart', function (e) {
+        dragged = e.target.closest('[data-gallery-item]');
+        if (dragged) { dragged.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; }
+    });
+    grid.addEventListener('dragend', function () { if (dragged) dragged.classList.remove('dragging'); dragged = null; renumber(); });
+    grid.addEventListener('dragover', function (e) {
+        if (!dragged) return;
+        e.preventDefault();
+        var over = e.target.closest('[data-gallery-item]');
+        if (!over || over === dragged) return;
+        var rect = over.getBoundingClientRect();
+        var after = (e.clientX - rect.left) > rect.width / 2;
+        grid.insertBefore(dragged, after ? over.nextSibling : over);
+    });
+    renumber();
+})();
+</script>
+{% endblock %}
